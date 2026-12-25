@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0b0b14">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Életjáték</title>
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400..700&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0b0b14;--box:#15142a;--ink:#f4f3ff;--dim:#8f8db5;--coin:#ffd93d;--hit:#ff3d8b;--ok:#72ff7a;--blue:#6eeaff;--line:#2c2a4a}
+*{box-sizing:border-box;margin:0}
+body{background:var(--bg) linear-gradient(#6eeaff0b 1px,transparent 1px) 0 0/36px 36px;background-image:linear-gradient(#6eeaff0b 1px,transparent 1px),linear-gradient(90deg,#6eeaff0b 1px,transparent 1px);color:var(--ink);font:22px/1.2 VT323,monospace;max-width:480px;margin:auto;padding:0 12px calc(100px + env(safe-area-inset-bottom))}
+body::after{content:'';position:fixed;inset:0;pointer-events:none;z-index:9;background:repeating-linear-gradient(#0000 0 3px,#0003 3px 4px)}
+h1,h2,small,button,th{font-family:Silkscreen,VT323,monospace}
+h1{font-size:18px;color:var(--blue)}
+h2{font-size:16px;color:var(--coin);margin:22px 0 10px}
+small{color:var(--dim);font-size:11px}
+header{position:sticky;top:0;z-index:2;background:var(--bg);margin:0 -12px 12px;padding:calc(10px + env(safe-area-inset-top)) 12px 12px;border-bottom:4px solid var(--blue);box-shadow:0 4px 0 #000}
+.box{--c:var(--line);background:var(--box);border:3px solid var(--c);box-shadow:4px 4px 0 #000;padding:12px;margin-bottom:12px}
+.row{display:flex;gap:10px;align-items:center}.grow{flex:1;min-width:0;overflow-wrap:anywhere}
+.lv{background:var(--coin);color:#0b0b14;font:700 18px Silkscreen,monospace;padding:8px 10px;box-shadow:4px 4px 0 #000}
+.streak{border:3px solid var(--hit);color:var(--hit);padding:4px 8px;box-shadow:3px 3px 0 #000}
+.badge{display:grid;place-items:center;width:42px;height:42px;flex:none;border:3px solid var(--ok);color:var(--ok)}
+.bar{height:18px;border:3px solid var(--line);background:#000;margin-top:10px;padding:2px}
+.bar i{display:block;height:100%;background:repeating-linear-gradient(90deg,var(--ok) 0 14px,#000 14px 17px)}
+button,select,input[type=text]{font-size:14px;color:var(--ink);background:var(--box);border:3px solid var(--line);border-radius:0;padding:8px 12px;min-height:44px}
+input[type=text],select{font:22px VT323,monospace;width:100%;margin-bottom:10px}
+button{box-shadow:4px 4px 0 #000;cursor:pointer}
+button:active{transform:translate(4px,4px);box-shadow:none}
+button.go{background:var(--coin);border-color:#000;color:#0b0b14}
+button[data-a=load],button[data-a=export]{background:var(--blue);border-color:#000;color:#0b0b14}
+button.plain,button.x{background:none;border:0;box-shadow:none;text-align:left;padding:0}
+button.x{color:var(--hit);font-size:18px;padding:0 6px}
+.nums{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:12px}
+.nums button{padding:0;background:hsl(var(--h) 90% 62%);color:#0b0b14;border-color:#000}
+.nums .on{border-color:#fff}
+svg.ic{width:26px;height:26px;flex:none;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:square}
+nav{position:fixed;left:0;right:0;bottom:0;z-index:2;display:flex;background:var(--box);border-top:4px solid var(--hit)}
+nav button{flex:1;border:0;border-top:4px solid transparent;border-right:1px solid var(--line);box-shadow:none;background:none;color:var(--dim);font-size:11px;padding:8px 2px calc(8px + env(safe-area-inset-bottom))}
+nav button.on{color:var(--blue);border-top-color:var(--blue)}nav svg{display:block;margin:0 auto 4px}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px}.tiles .box{margin:0}
+.tiles b{display:block;font:700 24px Silkscreen,monospace;color:var(--c2)}
+table{width:100%;border-collapse:collapse;background:var(--box);border:3px solid var(--line)}
+th{color:var(--coin);font-size:11px;background:#07070e}td,th{border-bottom:2px solid var(--line);padding:8px;text-align:left}
+.chart{width:100%;display:block;font:12px VT323,monospace;fill:var(--dim)}
+.graph{--c:var(--blue);background:#07070e}
+dialog{background:var(--box);color:var(--ink);border:4px solid var(--coin);box-shadow:6px 6px 0 #000;padding:20px;width:min(92vw,400px);text-align:center;margin:auto}
+dialog::backdrop{background:#000c}
+dialog img{max-width:100%;max-height:45vh;margin:10px 0}
+dialog .ic{width:72px;height:72px;color:var(--coin)}
+
+/* olvashatóság */
+body{font:500 17px/1.4 'Pixelify Sans',system-ui,sans-serif;padding-left:16px;padding-right:16px}
+body::after{opacity:.35}
+header{margin:0 -16px 16px;padding-left:16px;padding-right:16px}
+h2{font-size:17px;margin:26px 0 12px}
+small{font:500 14px 'Pixelify Sans',system-ui,sans-serif}
+input[type=text],select{font:500 17px 'Pixelify Sans',system-ui,sans-serif;min-height:50px}
+input:focus,select:focus,button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.box{padding:14px;margin-bottom:14px;border-width:2px}
+.box:has(.badge){min-height:76px}
+.badge{width:46px;height:46px;background:#72ff7a14}
+button{min-height:48px;min-width:48px}
+button.plain{font:600 18px 'Pixelify Sans',system-ui,sans-serif}
+button.x{color:var(--dim)}
+.done{--c:var(--ok)}.done .badge{background:var(--ok);color:#0b0b14;border-radius:50%}
+.nums button{font-size:17px;min-height:52px}
+nav button{font-size:12px}
+nav button.on{background:#6eeaff14}
+.wide{width:100%}
+
+/* kevesebb pixel: pixel betű csak a címeken */
+body,button,small,th,input[type=text],select,button.plain,.tiles b,.chart{font-family:Nunito,system-ui,sans-serif}
+button,th,.tiles b,button.plain{font-weight:800}
+h1,h2,.lv{font-family:Silkscreen,monospace}
+body::after{display:none}
+.box,button,input[type=text],select,.badge,.bar,.lv,.streak,table,dialog{border-radius:8px}
+.bar i{border-radius:4px;background:var(--ok)}
+input[type=range]{width:100%;height:44px;accent-color:var(--coin)}
+output{display:block;text-align:center;font:800 32px Nunito,sans-serif;color:var(--coin);margin-top:8px}
+.done{background:#123524}.done .plain small{color:var(--ok);font-weight:800}
+
+/* iPhone 14: 390 x 844 pt */
+html{-webkit-text-size-adjust:100%}
+body{max-width:430px;font-size:16px;padding-left:max(12px,env(safe-area-inset-left));padding-right:max(12px,env(safe-area-inset-right));padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+header{margin:0 -12px 12px;padding-left:12px;padding-right:12px}
+button,input[type=text],select{touch-action:manipulation}
+input[type=text],select{font-size:16px;min-height:44px}
+svg.ic{width:18px;height:18px;stroke-width:2}
+dialog .ic{width:44px;height:44px}
+.badge{width:32px;height:32px;border-width:2px}
+.box{padding:10px 12px;margin-bottom:10px}.box:has(.badge){min-height:60px}
+button{min-height:44px;min-width:44px;padding:6px 12px}
+button.plain{font-size:16px}
+h1{font-size:15px}h2{font-size:14px;margin:18px 0 10px}
+.lv{font-size:14px;padding:6px 8px}
+.bar{height:14px;margin-top:8px}
+.tiles{gap:10px}.tiles b{font-size:20px}
+nav button{font-size:11px;padding-top:6px;padding-bottom:calc(4px + env(safe-area-inset-bottom))}
+nav svg{margin-bottom:2px}
+
+.box,button{transition:transform .08s,border-color .25s,background-color .25s}
+.hello{color:var(--dim);margin-top:4px}.hello b{display:block;color:var(--ink);font-size:20px}
+.pips{display:flex;gap:4px;margin:8px 0 14px}.pips i{flex:1;height:6px;border-radius:3px;background:var(--line);transition:background .4s}.pips i.on{background:var(--ok);box-shadow:0 0 8px var(--ok)}
+.bar i{transition:width .7s cubic-bezier(.2,.8,.2,1)}
+.enter{animation:in .22s ease-out}@keyframes in{from{opacity:0;transform:translateY(8px)}}
+.fx{position:fixed;width:7px;height:7px;pointer-events:none;z-index:20;animation:fx .9s ease-out forwards}
+@keyframes fx{to{transform:translate(var(--x),var(--y)) rotate(360deg);opacity:0}}
+dialog[open]{animation:pop .25s cubic-bezier(.2,1.5,.4,1)}@keyframes pop{from{transform:scale(.85);opacity:0}}
+nav button{position:relative}.dot::after{content:'';position:absolute;top:6px;left:calc(50% + 8px);width:8px;height:8px;border-radius:50%;background:var(--hit);box-shadow:0 0 8px var(--hit)}
+.mute{background:none;border:0;box-shadow:none;color:var(--dim);padding:0}.mute.off{opacity:.45;text-decoration:line-through}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.fx{display:none}}
+
+/* finom pixel betű mindenhol */
+body,h1,h2,small,button,th,input[type=text],select,button.plain,.tiles b,.chart,.lv,output{font-family:'Pixelify Sans',system-ui,sans-serif}
+body{font-size:16px}h1{font-size:20px;line-height:1.1}h2{font-size:17px}
+.medal{background:none;border:0;box-shadow:none;padding:0;flex:none}
+.medal svg{display:block;filter:drop-shadow(0 0 6px #ffffff30)}
+.meta{display:flex;justify-content:space-between;font-size:14px;color:var(--dim)}
+header .bar{height:12px;margin-top:4px}
+.side{display:flex;flex-direction:column;align-items:center;gap:2px}.side .streak{gap:4px}.mute{min-height:32px}
+header>small{display:block;margin-top:6px}
+.rank{margin:10px 0;text-align:left}.rank svg{width:32px;height:35px}.rank.locked{opacity:.4}
+dialog>svg{width:72px;height:79px}
+nav button svg{display:block;margin:0 auto 4px}
+
+/* olvasható törzsszöveg, pixel betű csak a címeken */
+body,small,button,th,input[type=text],select,button.plain,.chart{font-family:Nunito,system-ui,sans-serif}
+h1,h2,.tiles b,output{font-family:'Pixelify Sans',system-ui,sans-serif}
+small{font-size:14px;font-weight:700}
+
+.seg{display:flex;gap:8px;margin-bottom:12px}.seg button{flex:1}
+.draw{stroke-dasharray:1;animation:draw .8s ease-out}@keyframes draw{from{stroke-dashoffset:1}}
+.bump{animation:bump .18s ease-out}@keyframes bump{50%{transform:scale(1.25)}}
+button[data-a=rate],button[data-a=done],button[data-a=claim]{position:relative;overflow:hidden}
+.hap{position:absolute;left:50%;top:50%;margin:0;opacity:.01;transform:translate(-50%,-50%) scale(9,2.5)}
+
+.danger{color:var(--hit);border-color:var(--hit)}
+body{isolation:isolate}
+.spark{position:fixed;bottom:-20px;z-index:-1;opacity:0;pointer-events:none;animation:rise linear infinite}
+@keyframes rise{15%{opacity:.55}80%{opacity:.35}to{transform:translate(24px,-100vh) rotate(180deg);opacity:0}}
+.medal svg{animation:float 3.2s ease-in-out infinite}@keyframes float{50%{transform:translateY(-3px)}}
+.streak svg{animation:flicker 1.3s steps(3) infinite;transform-origin:bottom}@keyframes flicker{50%{transform:scale(1.14,1.08) rotate(-4deg)}}
+[data-a=reveal]{animation:wiggle 2.4s ease-in-out infinite}@keyframes wiggle{0%,80%,100%{transform:none}85%{transform:rotate(-3deg)}90%{transform:rotate(3deg)}95%{transform:rotate(-2deg)}}
+nav button.on svg{animation:hop .4s ease-out}@keyframes hop{45%{transform:translateY(-5px)}}
+.done .badge svg{animation:hop .5s ease-out}
+@media(prefers-reduced-motion:reduce){.spark{display:none}}
+</style>
+</head>
+<body>
+<header id="hud"></header>
+<main id="main"></main>
+<nav id="nav"></nav>
+<dialog id="dlg"></dialog>
+<input type="file" id="cam" accept="image/*" capture="environment" hidden>
+<input type="file" id="file" accept=".json,application/json" hidden>
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const key=(d=new Date())=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const hash=s=>[...s].reduce((h,c)=>Math.imul(h^c.charCodeAt(0),16777619)>>>0,2166136261);
+const DIFF=[['Nagyon könnyű',10],['Könnyű',25],['Közepes',50],['Nehéz',100],['Nagyon nehéz',200]];
+
+let S={xp:0,dailies:[{id:1,n:'Sárkányszelídítés'},{id:2,n:'Olvasás'},{id:3,n:'Sport'}],log:{},missions:[],claimed:{},packs:[]},saving=true;
+try{const r=localStorage.getItem('eletjatek');if(r)S=Object.assign(S,JSON.parse(r))}catch(e){saving=false}
+const save=()=>{try{localStorage.setItem('eletjatek',JSON.stringify(S))}catch(e){saving=false}};
+const day=(k=key())=>S.log[k]||(S.log[k]={r:{},xp:0});
+
+const BASE=[
+['daily','Segíts egy idegennek',40],['daily','Dicsérj meg valakit őszintén',25],['daily','Hívd fel egy rokonod',35],['daily','Szedj fel 5 szemetet',30],['daily','Próbálj ki valami teljesen újat',60],['daily','Tegyél szívességet kérés nélkül',45],['daily','Egy óra telefon nélkül',40],['daily','Írj meg egy köszönő üzenetet',25],['daily','Tegyél rendet egy sarokban',30],['daily','Sétálj egy új útvonalon',30],
+['weekly','Dupla XP: minden misszió kétszer ér',0,2],['weekly','Adományozz valamit, amit nem használsz',120],['weekly','Tölts időt valakivel, aki magányos',150],['weekly','Tanulj meg egy új dolgot és mutasd meg másnak',130],
+['monthly','Nagy tett: önkénteskedj vagy segíts egy ügyben',350],['monthly','Háromszoros XP minden misszióra',0,3],['monthly','Csináld meg, amit régóta halogatsz',300]
+].map(a=>({type:a[0],title:a[1],xp:a[2],mult:a[3]}));
+
+function active(){
+ const now=new Date(),mon=new Date(now);mon.setDate(now.getDate()-(now.getDay()+6)%7);
+ const all=BASE.concat(...S.packs.map(p=>p.events)),out=[];
+ S.sched=S.sched||{};let fresh=false;
+ const rnd=n=>Math.floor(Math.random()*n);
+ const slot=(type,id,days)=>{const k=type+id;if(!S.sched[k]){const l=all.filter(e=>e.type===type);S.sched[k]={ev:l[rnd(l.length)],start:rnd(days),len:1+rnd(2)};fresh=true}return S.sched[k]};
+ const add=(type,id,days,pos)=>{const x=slot(type,id,days);if(pos>=x.start&&pos<x.start+x.len)out.push({...x.ev,id:k(type,id),ends:type==='daily'||pos===x.start+x.len-1?'ma éjfélig':'holnap éjfélig'})};
+ const k=(t,i)=>t+i;
+ const d=slot('daily',key(),1);out.push({...d.ev,id:'daily'+key(),ends:'ma éjfélig'});
+ add('weekly',key(mon),6,(now.getDay()+6)%7);
+ add('monthly',key().slice(0,7),27,now.getDate()-1);
+ if(fresh)save();
+ return out;
+}
+const mult=()=>Math.max(1,...active().map(e=>e.mult||1));
+
+let ac;
+function beep(notes=[440]){try{ac=ac||new AudioContext();ac.resume();notes.forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*.08;o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(.12,t);g.gain.exponentialRampToValueAtTime(.001,t+.09);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.1)})}catch(e){}}
+document.addEventListener('click',e=>{if(e.target.closest('button'))beep()});
+
+const ICON={
+home:'M7 7h10a5 5 0 0 1 5 6l-1 4a2 2 0 0 1-3.500 1L15 15H9l-2.500 3A2 2 0 0 1 3 17l-1-4a5 5 0 0 1 5-6zM7 9v4M5 11h4M16 10h.01M18 12h.01',
+star:'M12 2a10 10 0 1 0 10 10M12 7a5 5 0 1 0 5 5M12 12l9-9',
+gift:'M3 9h18v4H3zM5 13v8h14v-8M12 9v12M12 9C9 2 3 6 8 9M12 9c3-7 9-3 4 0',
+chart:'M3 3v18h18M7 15l4-5 3 3 6-7',
+flame:'M12 2c1 5 7 7 7 13a7 7 0 0 1-14 0c0-3 2-5 3-6 0 2 1 3 2 3 2-3 0-6 2-10z',
+check:'M4 12l5 5L20 6',
+bolt:'M13 2L4 14h7l-1 8 10-13h-7z',
+book:'M12 6C9 3 4 4 3 5v14c3-2 7-1 9 1 2-2 6-3 9-1V5c-1-1-6-2-9 1zM12 6v14',
+sport:'M3 9v6M6 6v12M18 6v12M21 9v6M6 12h12',
+shield:'M12 2l8 3v6c0 6-4 9-8 11-4-2-8-5-8-11V5z',
+crown:'M3 7l5 4 4-7 4 7 5-4-2 12H5z',
+cam:'M3 8h4l2-3h6l2 3h4v12H3zM12 10a3.500 3.500 0 1 0 .01 0'};
+const icon=n=>`<svg class="ic" viewBox="0 0 24 24"><path d="${ICON[n]}"/></svg>`;
+const badge=n=>`<span class="badge">${icon(n)}</span>`;
+// rangok: név, kezdő szint, szín, pixel jel
+const E=['00000/00100/01110/00100/00000','00100/01010/10001/00100/01010','00001/00010/10100/01000/10100','11111/11111/01110/00100/01110','00100/11111/01110/01010/10001','00000/10101/11111/11111/11111'];
+const RANKS=[['Újonc',1,'#b9b7d6',E[0]],['Kalandor',4,'#72ff7a',E[1]],['Harcos',8,'#6eeaff',E[2]],['Bajnok',15,'#b98cff',E[3]],['Mester',25,'#ff3d8b',E[4]],['Legenda',40,'#ffd93d',E[5]],['Hős',60,'#ff8a3d',E[2]],['Őrző',85,'#3dffd0',E[1]],['Titán',115,'#ff5555',E[3]],['Félisten',150,'#f4f3ff',E[4]],['Halhatatlan',200,'#ffe98a',E[5]]];
+const rankOf=l=>RANKS.reduce((a,r,i)=>l>=r[1]?i:a,0);
+const bits=(m,fill,dx=0,dy=0)=>m.split('/').map((r,y)=>[...r].map((c,x)=>+c?`<rect x="${x+dx}" y="${y+dy}" width="1.02" height="1.02" fill="${fill}"/>`:'').join('')).join('');
+const medal=i=>`<svg viewBox="0 0 11 12" width="44" height="48" shape-rendering="crispEdges" aria-hidden="true">${bits('01111111110/11111111111/11111111111/11111111111/11111111111/11111111111/11111111111/11111111111/01111111110/00111111100/00011111000/00000100000','#000')}${bits('111111111/111111111/111111111/111111111/111111111/111111111/111111111/011111110/001111100/000111000',RANKS[i][2],1,1)}${bits(RANKS[i][3],'#0b0b14',3,3)}</svg>`;
+const PIX={home:'0000110000/0001111000/0011111100/0111111110/1111111111/0111111110/0110000110/0110110110/0110110110/0111111110',star:'0000000011/0000000111/0000001110/0000011100/1100111000/0111110000/0011100000/0011110000/0111011000/1100001100',gift:'0110000110/0011001100/0001111000/1111111111/1111001111/0000000000/0111001110/0111001110/0111001110/0111111110',chart:'0000000011/0000000011/0000000011/0000110011/0000110011/0000110011/0110110011/0110110011/0110110011/1111111111'};
+const pix=n=>`<svg viewBox="0 0 10 10" width="20" height="20" shape-rendering="crispEdges" aria-hidden="true">${bits(PIX[n],'currentColor')}</svg>`;
+const need=l=>100+12*l;
+function level(){let l=1,x=S.xp;while(x>=need(l))x-=need(l++);return{l,x,n:need(l)}}
+const RANK=['Újonc','Kalandor','Harcos','Bajnok','Mester','Legenda'];
+function streak(){let n=0,d=new Date();const has=()=>Object.keys((S.log[key(d)]||{}).r||{}).length;if(!has())d.setDate(d.getDate()-1);while(has()){n++;d.setDate(d.getDate()-1)}return n}
+
+function gain(x){const before=level().l;S.xp+=x;day().xp+=x;save();const up=level().l>before;beep(up?[523,659,784,1047]:[660,880]);
+ modal(`${icon(up?'crown':'star')}<h1>${up?'Szintlépés!':'Küldetés kész'}</h1><p>+${x} XP${up?'<br>Új szint: '+level().l:''}</p><button class="go" data-a="close">Tovább</button>`)}
+function modal(h){$('dlg').innerHTML=h;if(!$('dlg').open)$('dlg').showModal()}
+
+let tab='home',open=null,shot=null,shotId=null;
+function chart(vals,dates,max,color){
+ if(!vals.length)return'<small>Még nincs adat. Jelölj be egy napi próbát.</small>';
+ const X=i=>vals.length>1?34+i*252/(vals.length-1):160,p=vals.map((v,i)=>[X(i),130-v/max*120]);
+ const grid=[0,1,2,3,4,5].map(i=>`<path d="M28 ${130-i*24}H294" stroke="#2c2a4a"/><text x="2" y="${134-i*24}">${Math.round(max*i/5)}</text>`).join('');
+ return`<svg class="chart" viewBox="0 0 300 150">${grid}<text x="${X(0)-14}" y="147">${dates[0]}</text>${vals.length>1?`<text x="262" y="147">${dates.at(-1)}</text>`:''}<g style="color:var(${color});fill:currentColor"><polyline fill="none" stroke="currentColor" stroke-width="3" points="${p.join(' ')}"/>${p.map(a=>`<rect x="${a[0]-4}" y="${a[1]-4}" width="8" height="8"/>`).join('')}</g></svg>`}
+const avg=d=>{const v=Object.values(d.r||{});return v.length?v.reduce((a,b)=>a+b,0)/v.length:null};
+
+const VIEW={
+home(){const r=day().r;return`<h2>Napi próbák: ${S.dailies.filter(q=>r[q.id]).length}/${S.dailies.length} kész</h2>`+S.dailies.map(q=>`<div class="box${r[q.id]?' done':''}"><div class="row">${badge(r[q.id]?'check':{1:'shield',2:'book',3:'sport'}[q.id]||'bolt')}<button data-a="open" data-id="${q.id}" class="grow plain">${esc(q.n)}<br><small>${r[q.id]?'TELJESÍTVE, nehézség: '+r[q.id]+'/10':'Koppints, ha megcsináltad'}</small></button><button class="x" data-a="deld" data-id="${q.id}" aria-label="Törlés">×</button></div>${open==q.id?`<output id="out">${r[q.id]||5}</output><input type="range" id="sl" min="1" max="10" value="${r[q.id]||5}" aria-label="Nehézség 1-től 10-ig" oninput="$('out').textContent=this.value"><div class="row"><small class="grow">1 = könnyű</small><small>10 = nagyon nehéz</small></div><button class="go wide" data-a="rate">${r[q.id]?'Módosítás':'Teljesítettem'}</button>${r[q.id]?'<p><button class="wide" data-a="undo">Mégsem teljesítettem</button></p>':''}`:''}</div>`).join('')+`<div class="row"><input type="text" id="nd" placeholder="Új napi próba" style="margin:0"><button data-a="addd">+</button></div>`},
+mis(){const m=mult();return`<h2>Új misszió</h2><input type="text" id="nm" placeholder="Pl. egyetemi projekt"><select id="df">${DIFF.map((d,i)=>`<option value="${i}"${i==2?' selected':''}>${d[0]} (${d[1]} XP)</option>`).join('')}</select><button class="go wide" data-a="addm">Hozzáadás</button><h2>Aktív missziók${m>1?' ('+m+'× XP!)':''}</h2>`+(S.missions.map(q=>`<div class="box row">${badge('star')}<div class="grow">${esc(q.n)}<br><small>${DIFF[q.d][0]}, ${DIFF[q.d][1]*m} XP</small></div><button class="go" data-a="photo" data-id="${q.id}" aria-label="Fotó készítése">${icon('cam')}</button><button class="x" data-a="delm" data-id="${q.id}" aria-label="Törlés">×</button></div>`).join('')||'<small>Nincs aktív misszió. Adj hozzá egyet fent.</small>')},
+ev(){const a=active();return`<h2>Mai meglepetések</h2>`+a.map(e=>{const got=S.claimed[e.id],hid=e.type==='daily'&&!S.claimed['o'+e.id];return`<div class="box"><div class="row">${badge({daily:'gift',weekly:'bolt',monthly:'crown'}[e.type])}<small>${{daily:'Napi láda',weekly:'Heti event',monthly:'Havi event'}[e.type]}, ${e.ends}</small></div><p>${hid?'???':esc(e.title)}</p>${e.desc&&!hid?`<small>${esc(e.desc)}</small><br>`:''}${hid?`<button class="go" data-a="reveal" data-id="${e.id}">Láda kinyitása</button>`:e.mult?`<b>${e.mult}× aktív</b>`:got?`<b style="color:var(--ok)">✔ Teljesítve, +${e.xp} XP</b><br><button data-a="unclaim" data-id="${e.id}">Visszavonás</button>`:`<button class="go" data-a="claim" data-id="${e.id}">Megcsináltam, +${e.xp} XP</button>`}</div>`}).join('')+(a.length<3?'<small>A heti és havi event váratlanul nyílik meg. Nézz vissza holnap!</small>':'')+`<h2>Kiegészítők (${S.packs.length})</h2><div class="row"><button data-a="load">Fájl feltöltése</button><button data-a="prompt">Prompt másolása</button></div>`},
+stat(){const k=Object.keys(S.log).sort().filter(k=>avg(S.log[k])!==null||S.log[k].xp);let t=0;const x=k.map(d=>t+=S.log[d].xp),sk=k.filter(d=>avg(S.log[d])!==null),sv=sk.map(d=>avg(S.log[d])),md=a=>a.slice(-30).map(d=>d.slice(5));
+ const tile=(n,v,c)=>`<div class="box" style="--c2:var(${c})"><small>${n}</small><b>${v}</b></div>`;
+ return`<h2>Statisztika</h2><div class="tiles">${tile('Összes XP',S.xp,'--coin')}${tile('Sorozat',streak()+' nap','--hit')}${tile('Átlag terhelés',sv.length?(sv.reduce((a,b)=>a+b,0)/sv.length).toFixed(1):'–','--blue')}${tile('Küldetés',Object.values(S.log).reduce((a,d)=>a+(d.m||0),0),'--ok')}</div><h2>Megterhelés</h2><div class="box graph">${chart(sv.slice(-30),md(sk),10,'--coin')}</div><h2>XP fejlődés</h2><div class="box graph">${chart(x.slice(-30),md(k),Math.max(t,5),'--ok')}</div><h2>Napló</h2><table><tr><th>Nap</th><th>Átlag</th><th>XP</th></tr>${k.slice(-14).reverse().map(d=>`<tr><td>${d.slice(5)}</td><td>${avg(S.log[d])?.toFixed(1)??'–'}</td><td>+${S.log[d].xp}</td></tr>`).join('')}</table><h2>Biztonsági mentés</h2><div class="row"><button data-a="export">Letöltés</button><button data-a="load">Visszatöltés</button></div>`}
+};
+const PROMPT=`Készíts kiegészítő csomagot az "Életjáték" webalkalmazásomhoz letölthető .json fájlként. MEGLEPETÉS legyen: a tartalmát ne írd ki és ne foglald össze a chatben, csak add át a fájlt.
+Formátum:
+{"pack":"egyedi név dátummal","events":[{"type":"daily","title":"rövid magyar cím","desc":"egy rövid mondat","xp":40}]}
+Tartalom: 30 daily (xp 20-60), 10 weekly (xp 80-180), 6 monthly (xp 250-500). A type csak daily, weekly vagy monthly lehet. 2 weekly és 1 monthly legyen XP-szorzó: "xp":0,"mult":2 (vagy 3).
+Témák: jótettek, személyes fejlődés, új kihívások. Legyenek biztonságosak, legálisak, ingyen vagy olcsón teljesíthetők és változatosak.`;
+
+function render(){const v=level(),m=$('main');
+ const ri=rankOf(v.l),next=RANKS[ri+1];
+ $('hud').innerHTML=`<div class="row"><button class="medal" data-a="ranks" aria-label="Rangok megtekintése">${medal(ri)}</button><div class="grow"><h1 style="color:${RANKS[ri][2]}">${RANKS[ri][0]}</h1><div class="meta"><span>${v.l}. szint</span><span>${v.x} / ${v.n} XP</span></div><div class="bar"><i style="width:${v.x/v.n*100}%"></i></div></div><div class="side"><div class="row streak">${icon('flame')}<b>${streak()}</b></div></div></div><small>${next?'Következő rang: '+next[0]+', '+next[1]+'. szinten':'Elérted a legmagasabb rangot!'}${saving?'':' (előnézet, nem ment)'}</small>`;
+ m.innerHTML=VIEW[tab]();
+ $('nav').innerHTML=[['home','home','Napi'],['mis','star','Misszió'],['ev','gift','Eventek'],['stat','chart','Stat']].map(t=>`<button data-a="tab" data-id="${t[0]}" class="${tab==t[0]?'on':''}">${pix(t[1])}${t[2]}</button>`).join('')}
+
+function closeShot(){if(shot)URL.revokeObjectURL(shot);shot=null;$('cam').value='';$('dlg').close()}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const{a,id,n}=b.dataset;
+ if(a==='tab'){tab=id;open=null;scrollTo(0,0)}
+ if(a==='open')open=open==id?null:id;
+ if(a==='rate'){day().r[open]=+$('sl').value;open=null;beep([523,784,1047])}
+ if(a==='undo'){delete day().r[open];open=null}
+ if(a==='addd'&&$('nd').value.trim())S.dailies.push({id:Date.now(),n:$('nd').value.trim()});
+ if(a==='deld'&&b.dataset.sure)S.dailies=S.dailies.filter(q=>q.id!=id);
+ else if(a==='deld'||a==='delm'&&!b.dataset.sure){b.dataset.sure=1;b.textContent='Biztos?';return}
+ else if(a==='delm')S.missions=S.missions.filter(q=>q.id!=id);
+ if(a==='addm'&&$('nm').value.trim())S.missions.push({id:Date.now(),n:$('nm').value.trim(),d:+$('df').value});
+ if(a==='photo'){shotId=id;$('cam').click();return}
+ if(a==='done'){const q=S.missions.find(q=>q.id==shotId);closeShot();if(q){S.missions=S.missions.filter(x=>x!==q);day().m=(day().m||0)+1;gain(DIFF[q.d][1]*mult())}}
+ if(a==='close')closeShot();
+ if(a==='ranks')modal(`<h1>Rangok</h1>${RANKS.map((r,i)=>`<div class="row rank${level().l<r[1]?' locked':''}">${medal(i)}<span class="grow">${r[0]}</span><small>${r[1]}. szinttől</small></div>`).join('')}<button class="go wide" data-a="close">Bezárás</button>`);
+ if(a==='reveal'){S.claimed['o'+id]=1;beep([392,523,784])}
+ if(a==='claim'){const ev=active().find(x=>x.id===id);if(ev&&!S.claimed[id]){S.claimed[id]={x:+ev.xp||0,k:key()};gain(+ev.xp||0)}}
+ if(a==='unclaim'&&S.claimed[id]){const c=S.claimed[id],x=c.x??(+active().find(q=>q.id===id)?.xp||0);S.xp=Math.max(0,S.xp-x);const d=day(c.k||key());d.xp=Math.max(0,d.xp-x);delete S.claimed[id]}
+ if(a==='load'){$('file').click();return}
+ if(a==='prompt'){navigator.clipboard?.writeText(PROMPT).then(()=>b.textContent='Másolva ✔');return}
+ if(a==='export'){const l=document.createElement('a');l.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'}));l.download='eletjatek-mentes.json';l.click();return}
+ save();render()});
+
+$('cam').onchange=()=>{const f=$('cam').files[0];if(!f)return;shot=URL.createObjectURL(f);modal(`<h1>Bizonyíték</h1><img src="${shot}" alt="A fotód"><br><button class="go" data-a="done">Elfogadom</button> <button data-a="close">Mégse</button>`)};
+$('dlg').oncancel=e=>{e.preventDefault();closeShot()};
+$('file').onchange=async()=>{try{const d=JSON.parse(await $('file').files[0].text());
+ if(d.log&&Array.isArray(d.missions))S=d;
+ else{const ev=d.events.filter(x=>['daily','weekly','monthly'].includes(x.type)&&x.title).map(x=>({type:x.type,title:String(x.title),desc:String(x.desc||''),xp:Math.min(1000,Math.max(0,+x.xp||0)),mult:Math.min(3,+x.mult||0)}));
+  if(!ev.length||S.packs.some(p=>p.name===d.pack))throw 0;S.packs.push({name:d.pack,events:ev})}
+ save();render();modal('<h1>Betöltve!</h1><button class="go" data-a="close">Tovább</button>')}
+ catch(e){modal('<p>Ez a fájl hibás, vagy már feltöltötted.</p><button data-a="close">Rendben</button>')}$('file').value=''};
+render();
+
+// finom részletek
+function burst(){const host=$('dlg').open?$('dlg'):document.body;for(let i=0;i<28;i++){const e=document.createElement('span'),a=i/28*6.283,r=60+Math.random()*110;e.className='fx';e.style.cssText=`left:50%;top:45%;background:var(${['--coin','--hit','--ok','--blue'][i%4]});--x:${Math.cos(a)*r}px;--y:${Math.sin(a)*r}px`;host.append(e);setTimeout(()=>e.remove(),950)}}
+const sound=beep;beep=n=>{if(!S.mute)sound(n)};
+const left=end=>{const d=new Date(),m=1440-d.getHours()*60-d.getMinutes()+(end.startsWith('holnap')?1440:0);return`még ${m/60|0} ó ${m%60} p`};
+const draw=render;let pct=0,lastTab,lastDone,lastLog;
+render=()=>{draw();
+ const r=(S.log[key()]||{}).r||{},total=S.dailies.length,done=S.dailies.filter(q=>r[q.id]).length,h=new Date().getHours();
+ const bar=$('hud').querySelector('.bar i'),to=bar.style.width;bar.style.width=pct+'%';bar.offsetWidth;bar.style.width=to;pct=parseFloat(to);
+ $('hud').querySelector('.side').insertAdjacentHTML('beforeend',`<button class="mute${S.mute?' off':''}" id="mute" aria-label="Hang be vagy ki">♪</button>`);
+ $('mute').onclick=()=>{S.mute=!S.mute;save();render()};
+ if(tab==='home'){const all=total&&done===total;
+  $('main').insertAdjacentHTML('afterbegin',`<div class="hello"><b>${h<10?'Jó reggelt!':h<18?'Szép napot!':'Jó estét!'}</b>${all?'Ma minden próbát legyőztél. Büszke lehetsz!':done?'Jól haladsz, még '+(total-done)+' van hátra.':'Kezdd a legkönnyebbel.'}</div><div class="pips">${S.dailies.map((q,i)=>`<i class="${i<done?'on':''}"></i>`).join('')}</div>`);
+  if(lastLog===key()&&done>lastDone)burst();lastDone=done;lastLog=key()}
+ if(tab==='ev')$('main').querySelectorAll('.box small').forEach(e=>{e.textContent=e.textContent.replace(/(ma|holnap) éjfélig/,left)});
+ if(active().some(e=>!e.mult&&!S.claimed[e.id]))$('nav').children[2].classList.add('dot');
+ if(tab!==lastTab){const m=$('main');m.classList.remove('enter');m.offsetWidth;m.classList.add('enter');lastTab=tab}
+};
+const reward=gain;gain=x=>{const old=rankOf(level().l);reward(x);const now=rankOf(level().l);
+ if(now>old)modal(`${medal(now)}<h1>Új rang: ${RANKS[now][0]}</h1><p>+${x} XP</p><button class="go" data-a="close">Tovább</button>`);burst()};
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.target.id==='nd'||e.target.id==='nm'))document.querySelector(`[data-a=${e.target.id==='nd'?'addd':'addm'}]`).click()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)render()});
+// statisztika: hét, hónap, év
+let per='w',off=0;
+function buckets(){const n=new Date(),out=[];let title;
+ const sum=(label,keys)=>{const ds=keys.map(k=>S.log[k]).filter(Boolean),av=ds.map(avg).filter(v=>v!==null);
+  return{label,future:keys[0]>key(),xp:ds.reduce((a,d)=>a+d.xp,0),m:ds.reduce((a,d)=>a+(d.m||0),0),days:ds.filter(d=>d.xp||avg(d)!==null).length,av:av.length?av.reduce((a,b)=>a+b,0)/av.length:null,sum:av.reduce((a,b)=>a+b,0),n:av.length}};
+ if(per==='w'){const d=new Date(n.getFullYear(),n.getMonth(),n.getDate()-(n.getDay()+6)%7+off*7);title=key(d).slice(5)+' hete, '+d.getFullYear();
+  ['H','K','Sze','Cs','P','Szo','V'].forEach(l=>{out.push(sum(l,[key(d)]));d.setDate(d.getDate()+1)})}
+ else if(per==='m'){const d=new Date(n.getFullYear(),n.getMonth()+off,1),mo=d.getMonth();title=d.toLocaleDateString('hu-HU',{year:'numeric',month:'long'});
+  while(d.getMonth()===mo){out.push(sum(String(d.getDate()),[key(d)]));d.setDate(d.getDate()+1)}}
+ else{const y=n.getFullYear()+off;title=String(y);
+  for(let m=0;m<12;m++){const pre=y+'-'+String(m+1).padStart(2,'0');out.push({...sum(String(m+1),Object.keys(S.log).filter(k=>k.startsWith(pre))),future:pre>key().slice(0,7)})}}
+ return{out,title}}
+function line(b,vals,max,color){const X=i=>30+i*262/(b.length-1),pts=vals.map((v,i)=>v===null?null:[X(i),125-v/max*115]).filter(Boolean);
+ return`<svg class="chart" viewBox="0 0 300 145">${[0,.5,1].map(f=>`<path d="M26 ${125-f*115}H294" stroke="#2c2a4a"/><text x="0" y="${129-f*115}">${Math.round(max*f)}</text>`).join('')}${b.map((x,i)=>b.length<13||i%5===0?`<text x="${X(i)}" y="141" text-anchor="middle">${x.label}</text>`:'').join('')}<g style="color:var(${color})" fill="currentColor"><polyline class="draw" pathLength="1" fill="none" stroke="currentColor" stroke-width="3" points="${pts.join(' ')}"/>${pts.map(a=>`<circle cx="${a[0]}" cy="${a[1]}" r="3"/>`).join('')}</g></svg>`}
+VIEW.stat=()=>{const{out,title}=buckets(),n=out.reduce((a,x)=>a+x.n,0);let t=0;const cum=out.map(x=>{t+=x.xp;return x.future?null:t});
+ const tile=(l,v,c)=>`<div class="box" style="--c2:var(${c})"><small>${l}</small><b>${v}</b></div>`,rows=out.filter(x=>x.days);
+ return`<h2>Statisztika</h2><div class="seg">${[['w','Heti'],['m','Havi'],['y','Éves']].map(p=>`<button data-p="${p[0]}" class="${per===p[0]?'go':''}">${p[1]}</button>`).join('')}</div><div class="row"><button data-o="-1" aria-label="Előző">‹</button><b class="grow" style="text-align:center">${title}</b><button data-o="1" aria-label="Következő">›</button></div><br><div class="tiles">${tile('XP',t,'--coin')}${tile('Aktív nap',out.reduce((a,x)=>a+x.days,0),'--hit')}${tile('Átlag terhelés',n?(out.reduce((a,x)=>a+x.sum,0)/n).toFixed(1):'–','--blue')}${tile('Misszió',out.reduce((a,x)=>a+x.m,0),'--ok')}</div><h2>Megterhelés</h2><div class="box graph">${line(out,out.map(x=>x.av),10,'--coin')}</div><h2>XP fejlődés</h2><div class="box graph">${line(out,cum,Math.max(t,10),'--ok')}</div>${rows.length?`<table><tr><th>${per==='y'?'Hónap':'Nap'}</th><th>Átlag</th><th>XP</th></tr>${rows.map(x=>`<tr><td>${x.label}</td><td>${x.av===null?'–':x.av.toFixed(1)}</td><td>+${x.xp}</td></tr>`).join('')}</table>`:'<small>Ebben az időszakban még nincs adat.</small>'}<h2>Biztonsági mentés</h2><div class="row"><button data-a="export">Letöltés</button><button data-a="load">Visszatöltés</button></div>`};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-p],[data-o]');if(!b)return;if(b.dataset.p){per=b.dataset.p;off=0}else off=Math.min(0,off+ +b.dataset.o);render()});
+
+// csúszka hang és szín, rezgés
+const tint=el=>{const c=`hsl(${130-(el.value-1)*14} 90% 62%)`;el.style.accentColor=c;$('out').style.color=c};
+document.addEventListener('input',e=>{if(e.target.id!=='sl')return;tint(e.target);beep([260+e.target.value*60]);navigator.vibrate?.(8);$('out').classList.remove('bump');$('out').offsetWidth;$('out').classList.add('bump')});
+// iPhone: valódi koppintás egy láthatatlan kapcsolón ad rezzenést
+function haptics(){document.querySelectorAll('[data-a=rate],[data-a=done],[data-a=claim]').forEach(b=>{if(b.querySelector('.hap'))return;const i=document.createElement('input');i.type='checkbox';i.setAttribute('switch','');i.className='hap';i.tabIndex=-1;i.setAttribute('aria-hidden','true');b.append(i)})}
+new MutationObserver(haptics).observe(document.body,{childList:true,subtree:true});
+document.addEventListener('click',e=>{if(e.target.closest('[data-a=rate],[data-a=done],[data-a=claim]'))navigator.vibrate?.([30,40,60])},true);
+const prev=render;render=()=>{prev();if($('sl'))tint($('sl'))};
+// újrakezdés, megerősítéssel
+const statView=VIEW.stat;
+VIEW.stat=()=>statView()+'<h2>Újrakezdés</h2><button class="wide danger" data-a="ask">Játék újrakezdése</button>';
+document.addEventListener('click',e=>{if(e.target.closest('[data-a=ask]'))modal('<h1>Biztosan újrakezded?</h1><p>Minden XP, napló, misszió és feltöltött kiegészítő törlődik. Ez nem vonható vissza.</p><button data-a="close">Mégse</button> <button class="danger" id="wipe">Igen, törlöm</button>');
+ if(e.target.id==='wipe'){try{localStorage.removeItem('eletjatek')}catch(x){}location.reload()}});
+// lebegő pixel szikrák a háttérben
+['✦','◆','✦','●','✦','◆','●','✦'].forEach((c,i)=>{const e=document.createElement('span');e.className='spark';e.textContent=c;e.setAttribute('aria-hidden','true');e.style.cssText=`left:${6+i*12}%;color:var(${['--coin','--blue','--hit','--ok'][i%4]});animation-duration:${14+i*7%11}s;animation-delay:-${i*3.7}s;font-size:${8+i%3*3}px`;document.body.append(e)});
+render();
+</script>
+</body>
+</html>
