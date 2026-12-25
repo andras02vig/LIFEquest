@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#0b0b14">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
 <title>Életjáték</title>
 <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400..700&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
 <style>
@@ -152,10 +152,6 @@ nav button.on svg{animation:hop .4s ease-out}@keyframes hop{45%{transform:transl
 .medal svg{animation:none;filter:none}
 nav{bottom:0;box-shadow:0 100px 0 var(--box)}
 nav button{border-radius:0}
-@media(display-mode:standalone){
- html{min-height:calc(100% + env(safe-area-inset-top))}
- header{padding-top:calc(env(safe-area-inset-top) + 22px)}
-}
 </style>
 </head>
 <body>
