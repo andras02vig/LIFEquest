@@ -147,6 +147,15 @@ body{isolation:isolate}
 nav button.on svg{animation:hop .4s ease-out}@keyframes hop{45%{transform:translateY(-5px)}}
 .done .badge svg{animation:hop .5s ease-out}
 @media(prefers-reduced-motion:reduce){.spark{display:none}}
+
+/* éles fejléc és hézag nélküli alsó menü (iPhone) */
+.medal svg{animation:none;filter:none}
+nav{bottom:0;box-shadow:0 100px 0 var(--box)}
+nav button{border-radius:0}
+@media(display-mode:standalone){
+ html{min-height:calc(100% + env(safe-area-inset-top))}
+ header{padding-top:calc(env(safe-area-inset-top) + 22px)}
+}
 </style>
 </head>
 <body>
